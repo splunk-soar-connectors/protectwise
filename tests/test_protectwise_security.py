@@ -5,7 +5,6 @@ import sys
 import time
 from pathlib import Path
 
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from protectwise_security import format_epoch_millis_utc, sanitize_external_value
