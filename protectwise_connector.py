@@ -33,7 +33,7 @@ from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 from phantom.vault import Vault
 
-from protectwise_consts import *
+import protectwise_consts as consts
 from protectwise_security import format_epoch_millis_utc, sanitize_external_value
 
 
@@ -49,7 +49,7 @@ class ProtectWiseConnector(BaseConnector):
 
         self._headers = None
 
-        self._base_url = PROTECTWISE_BASE_URL
+        self._base_url = consts.PROTECTWISE_BASE_URL
 
         self._state = {}
 
@@ -63,10 +63,14 @@ class ProtectWiseConnector(BaseConnector):
     def initialize(self):
         self._state = self.load_state()
         config = self.get_config()
-        self._headers = {"X-Access-Token": config[PROTECTWISE_JSON_AUTH_TOKEN]}
-        self._display_dup_artifacts = config.get(PROTECTWISE_JSON_ALLOW_ARTIFACT_DUPLICATES)
-        self._display_dup_containers = config.get(PROTECTWISE_JSON_ALLOW_CONTAINER_DUPLICATES)
-        self._number_of_retries = config.get("retry_count", PROTECTWISE_DEFAULT_NUMBER_OF_RETRIES)
+        self._headers = {"X-Access-Token": config[consts.PROTECTWISE_JSON_AUTH_TOKEN]}
+        self._display_dup_artifacts = config.get(consts.PROTECTWISE_JSON_ALLOW_ARTIFACT_DUPLICATES)
+        self._display_dup_containers = config.get(
+            consts.PROTECTWISE_JSON_ALLOW_CONTAINER_DUPLICATES
+        )
+        self._number_of_retries = config.get(
+            "retry_count", consts.PROTECTWISE_DEFAULT_NUMBER_OF_RETRIES
+        )
         ret_val, self._number_of_retries = self._validate_integer(
             self,
             self._number_of_retries,
@@ -97,24 +101,25 @@ class ProtectWiseConnector(BaseConnector):
             try:
                 if not float(parameter).is_integer():
                     return action_result.set_status(
-                        phantom.APP_ERROR, PROTECTWISE_ERR_INVALID_INT.format(msg="", param=key)
+                        phantom.APP_ERROR,
+                        consts.PROTECTWISE_ERR_INVALID_INT.format(msg="", param=key),
                     ), None
 
                 parameter = int(parameter)
             except Exception:
                 return action_result.set_status(
-                    phantom.APP_ERROR, PROTECTWISE_ERR_INVALID_INT.format(msg="", param=key)
+                    phantom.APP_ERROR, consts.PROTECTWISE_ERR_INVALID_INT.format(msg="", param=key)
                 ), None
 
             if parameter < 0:
                 return action_result.set_status(
                     phantom.APP_ERROR,
-                    PROTECTWISE_ERR_INVALID_INT.format(msg="non-negative", param=key),
+                    consts.PROTECTWISE_ERR_INVALID_INT.format(msg="non-negative", param=key),
                 ), None
             if not allow_zero and parameter == 0:
                 return action_result.set_status(
                     phantom.APP_ERROR,
-                    PROTECTWISE_ERR_INVALID_INT.format(msg="non-zero positive", param=key),
+                    consts.PROTECTWISE_ERR_INVALID_INT.format(msg="non-zero positive", param=key),
                 ), None
 
         return phantom.APP_SUCCESS, parameter
@@ -124,8 +129,8 @@ class ProtectWiseConnector(BaseConnector):
         :param e: Exception object
         :return: error message
         """
-        error_code = PROTECTWISE_ERR_CODE_UNAVAILABLE
-        error_msg = PROTECTWISE_ERR_MSG_UNAVAILABLE
+        error_code = consts.PROTECTWISE_ERR_CODE_UNAVAILABLE
+        error_msg = consts.PROTECTWISE_ERR_MSG_UNAVAILABLE
         try:
             if hasattr(e, "args"):
                 if len(e.args) > 1:
@@ -180,7 +185,7 @@ class ProtectWiseConnector(BaseConnector):
             return RetVal2(
                 action_result.set_status(
                     phantom.APP_ERROR,
-                    PROTECTWISE_ERR_PARSE_JSON_RESPONSE.format(
+                    consts.PROTECTWISE_ERR_PARSE_JSON_RESPONSE.format(
                         self._get_error_message_from_exception(e)
                     ),
                 ),
@@ -195,7 +200,9 @@ class ProtectWiseConnector(BaseConnector):
             return RetVal2(
                 action_result.set_status(
                     phantom.APP_ERROR,
-                    PROTECTWISE_ERR_PARSE_JSON_RESPONSE.format("Expected a JSON object or list"),
+                    consts.PROTECTWISE_ERR_PARSE_JSON_RESPONSE.format(
+                        "Expected a JSON object or list"
+                    ),
                 ),
                 response,
             )
@@ -206,7 +213,7 @@ class ProtectWiseConnector(BaseConnector):
             return RetVal2(
                 action_result.set_status(
                     phantom.APP_ERROR,
-                    PROTECTWISE_ERR_SERVER.format(
+                    consts.PROTECTWISE_ERR_SERVER.format(
                         response.status_code, self._get_error_details(resp_json)
                     ),
                 ),
@@ -219,7 +226,7 @@ class ProtectWiseConnector(BaseConnector):
         return RetVal2(
             action_result.set_status(
                 phantom.APP_ERROR,
-                PROTECTWISE_ERR_SERVER.format(
+                consts.PROTECTWISE_ERR_SERVER.format(
                     response.status_code, self._get_error_details(resp_json)
                 ),
             ),
@@ -289,7 +296,7 @@ class ProtectWiseConnector(BaseConnector):
         # handle the error in case the caller specified a non-existant method
         if not request_func:
             action_result.set_status(
-                phantom.APP_ERROR, PROTECTWISE_ERR_API_UNSUPPORTED_METHOD, method=method
+                phantom.APP_ERROR, consts.PROTECTWISE_ERR_API_UNSUPPORTED_METHOD, method=method
             )
 
         self.save_progress(f"Making {method} call to {endpoint} endpoint")
@@ -307,12 +314,12 @@ class ProtectWiseConnector(BaseConnector):
                         phantom.APP_JSON_VERIFY, True
                     ),  # should cert verification be carried out?
                     params=params,
-                    timeout=PROTECTWISE_DEFAULT_TIMEOUT,
+                    timeout=consts.PROTECTWISE_DEFAULT_TIMEOUT,
                 )  # uri parameters if any
             except Exception as e:
                 return (
                     action_result.set_status(
-                        phantom.APP_ERROR, PROTECTWISE_ERR_SERVER_CONNECTION, e
+                        phantom.APP_ERROR, consts.PROTECTWISE_ERR_SERVER_CONNECTION, e
                     ),
                     None,
                 )
@@ -325,9 +332,9 @@ class ProtectWiseConnector(BaseConnector):
             # Don't save_progress and sleep on the last attempt
             if attempt_idx != self._number_of_retries:
                 self.save_progress(
-                    f"Retrying after {PROTECTWISE_WAIT_NUMBER_OF_SECONDS} second(s)..."
+                    f"Retrying after {consts.PROTECTWISE_WAIT_NUMBER_OF_SECONDS} second(s)..."
                 )
-                time.sleep(PROTECTWISE_WAIT_NUMBER_OF_SECONDS)
+                time.sleep(consts.PROTECTWISE_WAIT_NUMBER_OF_SECONDS)
         return self._process_response(r, exception_error_codes, action_result)
 
     def _test_connectivity(self, param):
@@ -354,7 +361,7 @@ class ProtectWiseConnector(BaseConnector):
                 url,
                 params=params,
                 verify=ph_config.platform_strict_tls,
-                timeout=PROTECTWISE_DEFAULT_TIMEOUT,
+                timeout=consts.PROTECTWISE_DEFAULT_TIMEOUT,
             )
             response.raise_for_status()
             settings = response.json()
@@ -385,13 +392,13 @@ class ProtectWiseConnector(BaseConnector):
     def _get_packets(self, param):
         action_result = self.add_action_result(ActionResult(param))
 
-        packet_type = param[PROTECTWISE_JSON_TYPE]
-        object_id = param[PROTECTWISE_JSON_ID]
-        sensor_id = param.get(PROTECTWISE_JSON_SENSOR_ID)
+        packet_type = param[consts.PROTECTWISE_JSON_TYPE]
+        object_id = param[consts.PROTECTWISE_JSON_ID]
+        sensor_id = param.get(consts.PROTECTWISE_JSON_SENSOR_ID)
 
         packet_type = packet_type.lower()
 
-        if packet_type not in VALID_PROTECTWISE_TYPES:
+        if packet_type not in consts.VALID_PROTECTWISE_TYPES:
             return action_result.set_status(phantom.APP_ERROR, "Invalid type")
 
         encoded_object_id = quote(str(object_id), safe="")
@@ -402,7 +409,7 @@ class ProtectWiseConnector(BaseConnector):
             if not sensor_id:
                 return action_result.set_status(
                     phantom.APP_ERROR,
-                    f"{PROTECTWISE_JSON_SENSOR_ID} is required when type is observation",
+                    f"{consts.PROTECTWISE_JSON_SENSOR_ID} is required when type is observation",
                 )
 
             encoded_sensor_id = quote(str(sensor_id), safe="")
@@ -514,8 +521,8 @@ class ProtectWiseConnector(BaseConnector):
         return ret_val
 
     def _handle_time_interval(self, param, action_result):
-        start_time = param.get(PROTECTWISE_JSON_START_TIME)
-        end_time = param.get(PROTECTWISE_JSON_END_TIME)
+        start_time = param.get(consts.PROTECTWISE_JSON_START_TIME)
+        end_time = param.get(consts.PROTECTWISE_JSON_END_TIME)
 
         # handle the case where start time is not given and end time is given
         if start_time is None and end_time is not None:
@@ -530,20 +537,22 @@ class ProtectWiseConnector(BaseConnector):
 
         # if start time is specified, process it
         if start_time:
-            start_time = self._parse_time(PROTECTWISE_JSON_START_TIME, start_time, action_result)
+            start_time = self._parse_time(
+                consts.PROTECTWISE_JSON_START_TIME, start_time, action_result
+            )
             if start_time is None:
                 return (action_result.get_status(), None, None)
 
         # if end time is specified, process it
         if end_time:
-            end_time = self._parse_time(PROTECTWISE_JSON_END_TIME, end_time, action_result)
+            end_time = self._parse_time(consts.PROTECTWISE_JSON_END_TIME, end_time, action_result)
             if end_time is None:
                 return (action_result.get_status(), None, None)
 
         # if start time is not specified, get the default value
         if start_time is None:
             # get the start time to use, i.e. current - hours in seconds
-            start_time = int(time.time() - (int(PROTECTWISE_N_DAYS_HOURS) * (60 * 60)))
+            start_time = int(time.time() - (int(consts.PROTECTWISE_N_DAYS_HOURS) * (60 * 60)))
 
             # convert it to milliseconds
             start_time = start_time * 1000
@@ -568,7 +577,7 @@ class ProtectWiseConnector(BaseConnector):
         self.save_progress("Querying hunt file")
         action_result = self.add_action_result(ActionResult(param))
 
-        file_hash = param[PROTECTWISE_JSON_HASH]
+        file_hash = param[consts.PROTECTWISE_JSON_HASH]
 
         ret_val, start_time, end_time = self._handle_time_interval(param, action_result)
 
@@ -605,7 +614,7 @@ class ProtectWiseConnector(BaseConnector):
         self.save_progress("Querying hunt domain")
         action_result = self.add_action_result(ActionResult(param))
 
-        domain = param[PROTECTWISE_JSON_DOMAIN]
+        domain = param[consts.PROTECTWISE_JSON_DOMAIN]
 
         ret_val, start_time, end_time = self._handle_time_interval(param, action_result)
 
@@ -645,7 +654,7 @@ class ProtectWiseConnector(BaseConnector):
         self.save_progress("Querying hunt ip")
         action_result = self.add_action_result(ActionResult(param))
 
-        ip = param[PROTECTWISE_JSON_IP]
+        ip = param[consts.PROTECTWISE_JSON_IP]
 
         ret_val, start_time, end_time = self._handle_time_interval(param, action_result)
 
@@ -685,7 +694,7 @@ class ProtectWiseConnector(BaseConnector):
         config = self.get_config()
 
         # Get the poll hours
-        poll_hours = config[PROTECTWISE_JSON_POLL_HOURS]
+        poll_hours = config[consts.PROTECTWISE_JSON_POLL_HOURS]
 
         if not self.is_positive_non_zero_int(poll_hours):
             self.save_progress(
@@ -711,7 +720,7 @@ class ProtectWiseConnector(BaseConnector):
         # function to separate on poll and poll now
         config = self.get_config()
 
-        limit = config[PROTECTWISE_JSON_MAX_CONTAINERS]
+        limit = config[consts.PROTECTWISE_JSON_MAX_CONTAINERS]
 
         if not self.is_positive_non_zero_int(limit):
             self.save_progress(
@@ -726,7 +735,7 @@ class ProtectWiseConnector(BaseConnector):
             )
 
         query_params = dict()
-        last_time = self._state.get(PROTECTWISE_JSON_LAST_DATE_TIME)
+        last_time = self._state.get(consts.PROTECTWISE_JSON_LAST_DATE_TIME)
 
         if self.is_poll_now():
             limit = param.get("container_count", 100)
@@ -848,7 +857,7 @@ class ProtectWiseConnector(BaseConnector):
                 headers=self._headers,
                 params=params,
                 stream=True,
-                timeout=PROTECTWISE_DEFAULT_TIMEOUT,
+                timeout=consts.PROTECTWISE_DEFAULT_TIMEOUT,
             )
         except Exception as e:
             return action_result.set_status(phantom.APP_ERROR, "Error downloading file", e)
@@ -913,7 +922,9 @@ class ProtectWiseConnector(BaseConnector):
                         file_handle.flush()
                         os.fsync(file_handle.fileno())
                         progress = min(1.0, float(bytes_downloaded) / float(bytes_to_download))
-                        self.send_progress(PROTECTWISE_PROG_FINISHED_DOWNLOADING_STATUS, progress)
+                        self.send_progress(
+                            consts.PROTECTWISE_PROG_FINISHED_DOWNLOADING_STATUS, progress
+                        )
             except Exception as e:
                 return action_result.set_status(phantom.APP_ERROR, "Error downloading file", e)
 
@@ -991,7 +1002,7 @@ class ProtectWiseConnector(BaseConnector):
             connection_info = observation.get("connectionInfo")
 
             artifact["cef"] = cef = dict()
-            artifact["cef_types"] = PROTECTWISE_CEF_CONTAINS
+            artifact["cef_types"] = consts.PROTECTWISE_CEF_CONTAINS
 
             hashes = {}
 
@@ -1203,7 +1214,7 @@ class ProtectWiseConnector(BaseConnector):
             query_start = query_params.get("start")
             if query_start is not None:
                 retry_from = max(retry_from, int(query_start))
-            self._state[PROTECTWISE_JSON_LAST_DATE_TIME] = retry_from
+            self._state[consts.PROTECTWISE_JSON_LAST_DATE_TIME] = retry_from
             return self.set_status(
                 phantom.APP_ERROR,
                 f"Failed to process {len(failed_event_times)} event(s); the ingestion checkpoint was retained for retry",
@@ -1212,14 +1223,14 @@ class ProtectWiseConnector(BaseConnector):
         # Store the query boundary after a successful empty response, or the
         # newest durably processed event when the response contained events.
         if not self.is_poll_now():
-            self._state[PROTECTWISE_JSON_LAST_DATE_TIME] = query_params["end"]
+            self._state[consts.PROTECTWISE_JSON_LAST_DATE_TIME] = query_params["end"]
 
         if no_of_events and not self.is_poll_now():
             config = self.get_config()
 
             last_date_time = event_times[0][0]
 
-            self._state[PROTECTWISE_JSON_LAST_DATE_TIME] = last_date_time
+            self._state[consts.PROTECTWISE_JSON_LAST_DATE_TIME] = last_date_time
 
             date_strings = [event_time[0] for event_time in event_times]
 
@@ -1229,11 +1240,11 @@ class ProtectWiseConnector(BaseConnector):
                 self.debug_print(
                     "Getting all containers with the same date, down to the millisecond."
                     " That means the device is generating"
-                    f" max_containers=({config[PROTECTWISE_JSON_MAX_CONTAINERS]}) per second."
+                    f" max_containers=({config[consts.PROTECTWISE_JSON_MAX_CONTAINERS]}) per second."
                     " Skipping to the next second to not get stuck."
                 )
-                self._state[PROTECTWISE_JSON_LAST_DATE_TIME] = (
-                    int(self._state[PROTECTWISE_JSON_LAST_DATE_TIME]) + 1
+                self._state[consts.PROTECTWISE_JSON_LAST_DATE_TIME] = (
+                    int(self._state[consts.PROTECTWISE_JSON_LAST_DATE_TIME]) + 1
                 )
 
         return self.set_status(phantom.APP_SUCCESS)
@@ -1248,15 +1259,15 @@ class ProtectWiseConnector(BaseConnector):
             diff_time = end_time - start_time
             human_time = str(timedelta(seconds=int(diff_time)))
             self.save_progress(f"Time taken: {human_time}")
-        elif action == ACTION_ID_TEST_ASSET_CONNECTIVITY:
+        elif action == consts.ACTION_ID_TEST_ASSET_CONNECTIVITY:
             result = self._test_connectivity(param)
-        elif action == ACTION_ID_GET_PACKETS:
+        elif action == consts.ACTION_ID_GET_PACKETS:
             result = self._get_packets(param)
-        elif action == ACTION_ID_HUNT_IP:
+        elif action == consts.ACTION_ID_HUNT_IP:
             result = self._hunt_ip(param)
-        elif action == ACTION_ID_HUNT_DOMAIN:
+        elif action == consts.ACTION_ID_HUNT_DOMAIN:
             result = self._hunt_domain(param)
-        elif action == ACTION_ID_HUNT_FILE:
+        elif action == consts.ACTION_ID_HUNT_FILE:
             result = self._hunt_file(param)
         else:
             action_result = ActionResult(param)
@@ -1299,7 +1310,7 @@ if __name__ == "__main__":
         login_url = BaseConnector._get_phantom_base_url() + "login"
         try:
             print("Accessing the Login page")
-            r = requests.get(login_url, verify=verify, timeout=PROTECTWISE_DEFAULT_TIMEOUT)
+            r = requests.get(login_url, verify=verify, timeout=consts.PROTECTWISE_DEFAULT_TIMEOUT)
             csrftoken = r.cookies["csrftoken"]
 
             data = dict()
@@ -1317,7 +1328,7 @@ if __name__ == "__main__":
                 verify=verify,
                 data=data,
                 headers=headers,
-                timeout=PROTECTWISE_DEFAULT_TIMEOUT,
+                timeout=consts.PROTECTWISE_DEFAULT_TIMEOUT,
             )
             session_id = r2.cookies["sessionid"]
         except Exception as e:
