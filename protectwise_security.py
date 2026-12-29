@@ -18,13 +18,19 @@ from datetime import datetime, timezone
 
 def format_epoch_millis_utc(epoch_millis: object) -> str:
     """Render epoch milliseconds as the UTC instant claimed by the Z suffix."""
-    return datetime.fromtimestamp(int(epoch_millis) / 1000.0, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    return datetime.fromtimestamp(int(epoch_millis) / 1000.0, tz=timezone.utc).strftime(
+        "%Y-%m-%dT%H:%M:%S.%fZ"
+    )
 
 
 def sanitize_external_value(value: object) -> object:
     """Remove NUL and Unicode format controls from externally sourced values."""
     if isinstance(value, str):
-        return "".join(character for character in value if character != "\x00" and unicodedata.category(character) != "Cf")
+        return "".join(
+            character
+            for character in value
+            if character != "\x00" and unicodedata.category(character) != "Cf"
+        )
     if isinstance(value, list):
         return [sanitize_external_value(item) for item in value]
     if isinstance(value, tuple):

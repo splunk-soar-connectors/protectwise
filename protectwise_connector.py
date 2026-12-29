@@ -68,7 +68,10 @@ class ProtectWiseConnector(BaseConnector):
         self._display_dup_containers = config.get(PROTECTWISE_JSON_ALLOW_CONTAINER_DUPLICATES)
         self._number_of_retries = config.get("retry_count", PROTECTWISE_DEFAULT_NUMBER_OF_RETRIES)
         ret_val, self._number_of_retries = self._validate_integer(
-            self, self._number_of_retries, "'Maximum attempts to retry the API call in case of rate limit' asset configuration", allow_zero=True
+            self,
+            self._number_of_retries,
+            "'Maximum attempts to retry the API call in case of rate limit' asset configuration",
+            allow_zero=True,
         )
         if phantom.is_fail(ret_val):
             return self.get_status()
@@ -80,7 +83,9 @@ class ProtectWiseConnector(BaseConnector):
         return phantom.APP_SUCCESS
 
     def _get_sensor_list(self, action_result):
-        ret_val, resp_json = self._make_rest_call("/sensors", action_result, exception_error_codes=[])
+        ret_val, resp_json = self._make_rest_call(
+            "/sensors", action_result, exception_error_codes=[]
+        )
 
         if phantom.is_fail(ret_val):
             return (action_result.get_status(), None)
@@ -91,16 +96,26 @@ class ProtectWiseConnector(BaseConnector):
         if parameter is not None:
             try:
                 if not float(parameter).is_integer():
-                    return action_result.set_status(phantom.APP_ERROR, PROTECTWISE_ERR_INVALID_INT.format(msg="", param=key)), None
+                    return action_result.set_status(
+                        phantom.APP_ERROR, PROTECTWISE_ERR_INVALID_INT.format(msg="", param=key)
+                    ), None
 
                 parameter = int(parameter)
             except Exception:
-                return action_result.set_status(phantom.APP_ERROR, PROTECTWISE_ERR_INVALID_INT.format(msg="", param=key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, PROTECTWISE_ERR_INVALID_INT.format(msg="", param=key)
+                ), None
 
             if parameter < 0:
-                return action_result.set_status(phantom.APP_ERROR, PROTECTWISE_ERR_INVALID_INT.format(msg="non-negative", param=key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    PROTECTWISE_ERR_INVALID_INT.format(msg="non-negative", param=key),
+                ), None
             if not allow_zero and parameter == 0:
-                return action_result.set_status(phantom.APP_ERROR, PROTECTWISE_ERR_INVALID_INT.format(msg="non-zero positive", param=key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    PROTECTWISE_ERR_INVALID_INT.format(msg="non-zero positive", param=key),
+                ), None
 
         return phantom.APP_SUCCESS, parameter
 
@@ -164,7 +179,10 @@ class ProtectWiseConnector(BaseConnector):
         except Exception as e:
             return RetVal2(
                 action_result.set_status(
-                    phantom.APP_ERROR, PROTECTWISE_ERR_PARSE_JSON_RESPONSE.format(self._get_error_message_from_exception(e))
+                    phantom.APP_ERROR,
+                    PROTECTWISE_ERR_PARSE_JSON_RESPONSE.format(
+                        self._get_error_message_from_exception(e)
+                    ),
                 ),
                 response,
             )
@@ -187,7 +205,10 @@ class ProtectWiseConnector(BaseConnector):
         if failed:
             return RetVal2(
                 action_result.set_status(
-                    phantom.APP_ERROR, PROTECTWISE_ERR_SERVER.format(response.status_code, self._get_error_details(resp_json))
+                    phantom.APP_ERROR,
+                    PROTECTWISE_ERR_SERVER.format(
+                        response.status_code, self._get_error_details(resp_json)
+                    ),
                 ),
                 resp_json,
             )
@@ -196,7 +217,12 @@ class ProtectWiseConnector(BaseConnector):
             return RetVal2(phantom.APP_SUCCESS, resp_json)
 
         return RetVal2(
-            action_result.set_status(phantom.APP_ERROR, PROTECTWISE_ERR_SERVER.format(response.status_code, self._get_error_details(resp_json))),
+            action_result.set_status(
+                phantom.APP_ERROR,
+                PROTECTWISE_ERR_SERVER.format(
+                    response.status_code, self._get_error_details(resp_json)
+                ),
+            ),
             None,
         )
 
@@ -220,7 +246,9 @@ class ProtectWiseConnector(BaseConnector):
             return self._process_html_response(response, exception_error_codes, action_result)
 
         # it's not an html or json, handle if it is a successful empty response
-        if ((200 <= response.status_code < 399) and (not response.text)) or response.status_code in exception_error_codes:
+        if (
+            (200 <= response.status_code < 399) and (not response.text)
+        ) or response.status_code in exception_error_codes:
             return RetVal2(phantom.APP_SUCCESS, response)
 
         # everything else is actually an error at this point
@@ -230,7 +258,16 @@ class ProtectWiseConnector(BaseConnector):
 
         return RetVal2(action_result.set_status(phantom.APP_ERROR, message), None)
 
-    def _make_rest_call(self, endpoint, action_result, headers=None, params=None, data=None, method="get", exception_error_codes=[]):
+    def _make_rest_call(
+        self,
+        endpoint,
+        action_result,
+        headers=None,
+        params=None,
+        data=None,
+        method="get",
+        exception_error_codes=[],
+    ):
         """Function that makes the REST call to the device, generic function that can be called from various action handlers
         Needs to return two values, 1st the phantom.APP_[SUCCESS|ERROR], 2nd the response
         """
@@ -251,22 +288,34 @@ class ProtectWiseConnector(BaseConnector):
 
         # handle the error in case the caller specified a non-existant method
         if not request_func:
-            action_result.set_status(phantom.APP_ERROR, PROTECTWISE_ERR_API_UNSUPPORTED_METHOD, method=method)
+            action_result.set_status(
+                phantom.APP_ERROR, PROTECTWISE_ERR_API_UNSUPPORTED_METHOD, method=method
+            )
 
         self.save_progress(f"Making {method} call to {endpoint} endpoint")
         # Make the call
         for attempt_idx in range(self._number_of_retries + 1):
             try:
                 r = request_func(
-                    self._base_url + endpoint,  # The complete url is made up of the base_url, the api url and the endpiont
-                    data=json.dumps(data) if data else None,  # the data, converted to json string format if present, else just set to None
+                    self._base_url
+                    + endpoint,  # The complete url is made up of the base_url, the api url and the endpiont
+                    data=json.dumps(data)
+                    if data
+                    else None,  # the data, converted to json string format if present, else just set to None
                     headers=headers,  # The headers to send in the HTTP call
-                    verify=config.get(phantom.APP_JSON_VERIFY, True),  # should cert verification be carried out?
+                    verify=config.get(
+                        phantom.APP_JSON_VERIFY, True
+                    ),  # should cert verification be carried out?
                     params=params,
                     timeout=PROTECTWISE_DEFAULT_TIMEOUT,
                 )  # uri parameters if any
             except Exception as e:
-                return (action_result.set_status(phantom.APP_ERROR, PROTECTWISE_ERR_SERVER_CONNECTION, e), None)
+                return (
+                    action_result.set_status(
+                        phantom.APP_ERROR, PROTECTWISE_ERR_SERVER_CONNECTION, e
+                    ),
+                    None,
+                )
             # The Protectwise API rate limit is 10 requests per 120 seconds, \
             # and once the limit is exceeded it throws 429 error with text response Rate limit exceeded
             # Retry wait mechanism for the rate limit exceeded error
@@ -275,7 +324,9 @@ class ProtectWiseConnector(BaseConnector):
             self.save_progress("Received 429 status code from the server")
             # Don't save_progress and sleep on the last attempt
             if attempt_idx != self._number_of_retries:
-                self.save_progress(f"Retrying after {PROTECTWISE_WAIT_NUMBER_OF_SECONDS} second(s)...")
+                self.save_progress(
+                    f"Retrying after {PROTECTWISE_WAIT_NUMBER_OF_SECONDS} second(s)..."
+                )
                 time.sleep(PROTECTWISE_WAIT_NUMBER_OF_SECONDS)
         return self._process_response(r, exception_error_codes, action_result)
 
@@ -299,14 +350,23 @@ class ProtectWiseConnector(BaseConnector):
         params = {"sections": json.dumps(["max_size_mb_vault_attachment"])}
 
         try:
-            response = requests.get(url, params=params, verify=ph_config.platform_strict_tls, timeout=PROTECTWISE_DEFAULT_TIMEOUT)
+            response = requests.get(
+                url,
+                params=params,
+                verify=ph_config.platform_strict_tls,
+                timeout=PROTECTWISE_DEFAULT_TIMEOUT,
+            )
             response.raise_for_status()
             settings = response.json()
         except (requests.RequestException, ValueError) as e:
-            return action_result.set_status(phantom.APP_ERROR, "Unable to get the platform vault attachment limit", e), None
+            return action_result.set_status(
+                phantom.APP_ERROR, "Unable to get the platform vault attachment limit", e
+            ), None
 
         if not isinstance(settings, dict):
-            return action_result.set_status(phantom.APP_ERROR, "Platform returned an invalid vault attachment limit response"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, "Platform returned an invalid vault attachment limit response"
+            ), None
 
         ret_val, limit_mb = self._validate_integer(
             action_result,
@@ -316,7 +376,9 @@ class ProtectWiseConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status(), None
         if limit_mb is None:
-            return action_result.set_status(phantom.APP_ERROR, "Platform vault attachment limit is unavailable"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, "Platform vault attachment limit is unavailable"
+            ), None
 
         return phantom.APP_SUCCESS, limit_mb * 1024 * 1024
 
@@ -338,13 +400,18 @@ class ProtectWiseConnector(BaseConnector):
 
         if packet_type == "observation":
             if not sensor_id:
-                return action_result.set_status(phantom.APP_ERROR, f"{PROTECTWISE_JSON_SENSOR_ID} is required when type is observation")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"{PROTECTWISE_JSON_SENSOR_ID} is required when type is observation",
+                )
 
             encoded_sensor_id = quote(str(sensor_id), safe="")
             info_endpoint = f"/pcaps/{packet_type}s/{encoded_sensor_id}/{encoded_object_id}/info"
             file_endpoint = f"/pcaps/{packet_type}s/{encoded_sensor_id}/{encoded_object_id}"
 
-        ret_val, file_info = self._make_rest_call(info_endpoint, action_result, exception_error_codes=[404])
+        ret_val, file_info = self._make_rest_call(
+            info_endpoint, action_result, exception_error_codes=[404]
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -378,13 +445,21 @@ class ProtectWiseConnector(BaseConnector):
                 try:
                     estimated_size = int(estimated_size)
                 except (TypeError, ValueError):
-                    return action_result.set_status(phantom.APP_ERROR, "ProtectWise returned an invalid estimated PCAP size")
+                    return action_result.set_status(
+                        phantom.APP_ERROR, "ProtectWise returned an invalid estimated PCAP size"
+                    )
                 if estimated_size <= 0:
-                    return action_result.set_status(phantom.APP_ERROR, "ProtectWise returned an invalid estimated PCAP size")
+                    return action_result.set_status(
+                        phantom.APP_ERROR, "ProtectWise returned an invalid estimated PCAP size"
+                    )
                 if estimated_size > max_file_size:
-                    return action_result.set_status(phantom.APP_ERROR, "PCAP exceeds the platform vault attachment limit")
+                    return action_result.set_status(
+                        phantom.APP_ERROR, "PCAP exceeds the platform vault attachment limit"
+                    )
 
-            ret_val = self._download_file(file_endpoint, action_result, tmp.name, params, max_file_size, estimated_size)
+            ret_val = self._download_file(
+                file_endpoint, action_result, tmp.name, params, max_file_size, estimated_size
+            )
 
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
@@ -399,14 +474,20 @@ class ProtectWiseConnector(BaseConnector):
             vault_attach_dict["contains"] = ["pcap"]
 
             try:
-                success, message, vault_id = ph_rules.vault_add(self.get_container_id(), tmp.name, file_name, vault_attach_dict)
+                success, message, vault_id = ph_rules.vault_add(
+                    self.get_container_id(), tmp.name, file_name, vault_attach_dict
+                )
             except Exception as e:
                 self.debug_print(phantom.APP_ERR_FILE_ADD_TO_VAULT.format(e))
-                return action_result.set_status(phantom.APP_ERROR, "Failed to add the file to Vault", e)
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Failed to add the file to Vault", e
+                )
 
             if not success:
                 self.debug_print(f"Failed to add file to Vault: {message}")
-                return action_result.set_status(phantom.APP_ERROR, f"Failed to add the file to Vault: {message}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Failed to add the file to Vault: {message}"
+                )
 
             action_result.set_summary({"vault_id": vault_id})
 
@@ -426,7 +507,9 @@ class ProtectWiseConnector(BaseConnector):
             dt_tt = dt.timetuple()
             ret_val = calendar.timegm(dt_tt) * 1000
         except Exception as e:
-            action_result.set_status(phantom.APP_ERROR, f"Unable to parse {param_name} value {time_str}, Error: {e!s}")
+            action_result.set_status(
+                phantom.APP_ERROR, f"Unable to parse {param_name} value {time_str}, Error: {e!s}"
+            )
 
         return ret_val
 
@@ -437,7 +520,10 @@ class ProtectWiseConnector(BaseConnector):
         # handle the case where start time is not given and end time is given
         if start_time is None and end_time is not None:
             return (
-                action_result.set_status(phantom.APP_ERROR, "Please specify start_time, it is required if end_time is specified"),
+                action_result.set_status(
+                    phantom.APP_ERROR,
+                    "Please specify start_time, it is required if end_time is specified",
+                ),
                 None,
                 None,
             )
@@ -468,7 +554,10 @@ class ProtectWiseConnector(BaseConnector):
 
         if end_time <= start_time:
             return (
-                action_result.set_status(phantom.APP_ERROR, "Invalid time range, end_time cannot be less than or equal to start_time"),
+                action_result.set_status(
+                    phantom.APP_ERROR,
+                    "Invalid time range, end_time cannot be less than or equal to start_time",
+                ),
                 None,
                 None,
             )
@@ -525,7 +614,12 @@ class ProtectWiseConnector(BaseConnector):
 
         endpoint = f"/reputations/domains/{quote(str(domain), safe='')}"
 
-        params = {"details": "threat,domain,device", "include": "netflows", "start": start_time, "end": end_time}
+        params = {
+            "details": "threat,domain,device",
+            "include": "netflows",
+            "start": start_time,
+            "end": end_time,
+        }
 
         ret_val, response = self._make_rest_call(endpoint, action_result, params=params)
         if phantom.is_fail(ret_val):
@@ -560,7 +654,12 @@ class ProtectWiseConnector(BaseConnector):
 
         endpoint = f"/reputations/ips/{quote(str(ip), safe='')}"
 
-        params = {"details": "threat,ip,device", "include": "netflows", "start": start_time, "end": end_time}
+        params = {
+            "details": "threat,ip,device",
+            "include": "netflows",
+            "start": start_time,
+            "end": end_time,
+        }
 
         ret_val, response = self._make_rest_call(endpoint, action_result, params=params)
         if phantom.is_fail(ret_val):
@@ -589,8 +688,13 @@ class ProtectWiseConnector(BaseConnector):
         poll_hours = config[PROTECTWISE_JSON_POLL_HOURS]
 
         if not self.is_positive_non_zero_int(poll_hours):
-            self.save_progress("Please provide a positive integer in 'Ingest events in last N hours'")
-            return action_result.set_status(phantom.APP_ERROR, "Please provide a positive integer in 'Ingest events in last N hours'"), None
+            self.save_progress(
+                "Please provide a positive integer in 'Ingest events in last N hours'"
+            )
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                "Please provide a positive integer in 'Ingest events in last N hours'",
+            ), None
 
         # get the start time to use, i.e. current - poll hours in seconds
         start_time = int(time.time() - (int(poll_hours) * (60 * 60)))
@@ -610,9 +714,14 @@ class ProtectWiseConnector(BaseConnector):
         limit = config[PROTECTWISE_JSON_MAX_CONTAINERS]
 
         if not self.is_positive_non_zero_int(limit):
-            self.save_progress("Please provide a positive integer in 'Maximum events for scheduled polling'")
+            self.save_progress(
+                "Please provide a positive integer in 'Maximum events for scheduled polling'"
+            )
             return (
-                action_result.set_status(phantom.APP_ERROR, "Please provide a positive integer in 'Maximum events for scheduled polling'"),
+                action_result.set_status(
+                    phantom.APP_ERROR,
+                    "Please provide a positive integer in 'Maximum events for scheduled polling'",
+                ),
                 None,
             )
 
@@ -630,9 +739,14 @@ class ProtectWiseConnector(BaseConnector):
             limit = config.get("first_run_max_events", 100)
 
             if not self.is_positive_non_zero_int(limit):
-                self.save_progress("Please provide a positive integer in 'Maximum events to poll first time'")
+                self.save_progress(
+                    "Please provide a positive integer in 'Maximum events to poll first time'"
+                )
                 return (
-                    action_result.set_status(phantom.APP_ERROR, "Please provide a positive integer in 'Maximum events to poll first time'"),
+                    action_result.set_status(
+                        phantom.APP_ERROR,
+                        "Please provide a positive integer in 'Maximum events to poll first time'",
+                    ),
                     None,
                 )
 
@@ -657,10 +771,14 @@ class ProtectWiseConnector(BaseConnector):
         try:
             query_start = self._normalize_epoch_millis(query_params["start"])[0]
         except (TypeError, ValueError, OverflowError, OSError):
-            return action_result.set_status(phantom.APP_ERROR, "Stored poll checkpoint is not a valid epoch millisecond value"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, "Stored poll checkpoint is not a valid epoch millisecond value"
+            ), None
 
         if query_start < 0 or query_start > query_params["end"]:
-            return action_result.set_status(phantom.APP_ERROR, "Stored poll checkpoint is outside the current query window"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, "Stored poll checkpoint is outside the current query window"
+            ), None
 
         query_params["start"] = query_start
 
@@ -675,7 +793,11 @@ class ProtectWiseConnector(BaseConnector):
             pass
 
         try:
-            return sanitize_external_value("{} Observation from {}".format(observation["killChainStage"], observation["source"]))
+            return sanitize_external_value(
+                "{} Observation from {}".format(
+                    observation["killChainStage"], observation["source"]
+                )
+            )
         except:
             pass
 
@@ -686,7 +808,15 @@ class ProtectWiseConnector(BaseConnector):
 
         return default_name
 
-    def _download_file(self, url_to_download, action_result, local_file_path, params, max_file_size, estimated_size=None):
+    def _download_file(
+        self,
+        url_to_download,
+        action_result,
+        local_file_path,
+        params,
+        max_file_size,
+        estimated_size=None,
+    ):
         """Function that downloads the file from a url
 
         Args:
@@ -714,17 +844,25 @@ class ProtectWiseConnector(BaseConnector):
 
         try:
             r = requests.get(
-                self._base_url + url_to_download, headers=self._headers, params=params, stream=True, timeout=PROTECTWISE_DEFAULT_TIMEOUT
+                self._base_url + url_to_download,
+                headers=self._headers,
+                params=params,
+                stream=True,
+                timeout=PROTECTWISE_DEFAULT_TIMEOUT,
             )
         except Exception as e:
             return action_result.set_status(phantom.APP_ERROR, "Error downloading file", e)
 
         try:
             if r.status_code != requests.codes.ok:  # pylint: disable=E1101
-                return action_result.set_status(phantom.APP_ERROR, f"Server returned status_code: {r.status_code}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Server returned status_code: {r.status_code}"
+                )
 
             # Transfer-Encoding takes precedence over Content-Length under RFC 9112.
-            content_size = None if r.headers.get("transfer-encoding") else r.headers.get("content-length")
+            content_size = (
+                None if r.headers.get("transfer-encoding") else r.headers.get("content-length")
+            )
 
             if not content_size and estimated_size is not None:
                 content_size = estimated_size
@@ -735,13 +873,19 @@ class ProtectWiseConnector(BaseConnector):
             try:
                 bytes_to_download = int(content_size)
             except (TypeError, ValueError):
-                return action_result.set_status(phantom.APP_ERROR, "Invalid content length returned by server")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Invalid content length returned by server"
+                )
 
             if bytes_to_download <= 0:
-                return action_result.set_status(phantom.APP_ERROR, "Invalid content length returned by server")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Invalid content length returned by server"
+                )
 
             if bytes_to_download > max_file_size:
-                return action_result.set_status(phantom.APP_ERROR, "PCAP exceeds the platform vault attachment limit")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "PCAP exceeds the platform vault attachment limit"
+                )
 
             self.save_progress(phantom.APP_PROG_FILE_SIZE, value=bytes_to_download, type="bytes")
 
@@ -760,7 +904,10 @@ class ProtectWiseConnector(BaseConnector):
                         if not chunk:
                             continue
                         if bytes_downloaded + len(chunk) > max_file_size:
-                            return action_result.set_status(phantom.APP_ERROR, "PCAP exceeds the platform vault attachment limit")
+                            return action_result.set_status(
+                                phantom.APP_ERROR,
+                                "PCAP exceeds the platform vault attachment limit",
+                            )
                         bytes_downloaded += len(chunk)
                         file_handle.write(chunk)
                         file_handle.flush()
@@ -781,7 +928,9 @@ class ProtectWiseConnector(BaseConnector):
                 file_handle.seek(0)
                 error_body = file_handle.read(1024 * 1024)
         except OSError as e:
-            return action_result.set_status(phantom.APP_ERROR, "Error validating downloaded file", e)
+            return action_result.set_status(
+                phantom.APP_ERROR, "Error validating downloaded file", e
+            )
 
         pcap_endianness = {
             b"\xa1\xb2\xc3\xd4": ">",
@@ -820,7 +969,9 @@ class ProtectWiseConnector(BaseConnector):
         # we need to get the details of the event
         ret_val, resp_json = self._make_rest_call(f"/events/{event_id}", action_result)
         if phantom.is_fail(ret_val):
-            self.set_status(phantom.APP_ERROR, f"Failed to get event details: {action_result.get_message()}")
+            self.set_status(
+                phantom.APP_ERROR, f"Failed to get event details: {action_result.get_message()}"
+            )
             return None
 
         observations = resp_json.get("observations")
@@ -915,7 +1066,9 @@ class ProtectWiseConnector(BaseConnector):
 
             self.send_progress(f"Adding Container # {i}")
             ret_val, response, container_id = self.save_container(result["container"])
-            self.debug_print(f"save_container returns, value: {ret_val}, reason: {response}, id: {container_id}")
+            self.debug_print(
+                f"save_container returns, value: {ret_val}, reason: {response}, id: {container_id}"
+            )
 
             if phantom.is_fail(ret_val):
                 failed_event_times.append(result["container"]["data"]["startedAt"])
@@ -943,7 +1096,9 @@ class ProtectWiseConnector(BaseConnector):
                 artifact["container_id"] = container_id
                 self.send_progress(f"Adding Container # {i}, Artifact # {j}")
                 ret_val, status_string, artifact_id = self.save_artifact(artifact)
-                self.debug_print(f"save_artifact returns, value: {ret_val}, reason: {status_string}, id: {artifact_id}")
+                self.debug_print(
+                    f"save_artifact returns, value: {ret_val}, reason: {status_string}, id: {artifact_id}"
+                )
                 if phantom.is_fail(ret_val):
                     artifact_save_failed = True
 
@@ -964,7 +1119,9 @@ class ProtectWiseConnector(BaseConnector):
         ret_val, resp_json = self._make_rest_call("/events", action_result, params=query_params)
 
         if phantom.is_fail(ret_val):
-            return self.set_status(phantom.APP_ERROR, f"Failed to get events: {action_result.get_message()}")
+            return self.set_status(
+                phantom.APP_ERROR, f"Failed to get events: {action_result.get_message()}"
+            )
 
         self.save_progress("Total events: {}".format(resp_json.get("count", "NA")))
 
@@ -975,16 +1132,25 @@ class ProtectWiseConnector(BaseConnector):
         event_times = []
         for event in events:
             if not isinstance(event, dict):
-                return self.set_status(phantom.APP_ERROR, "ProtectWise returned an event with an unsupported response shape")
+                return self.set_status(
+                    phantom.APP_ERROR,
+                    "ProtectWise returned an event with an unsupported response shape",
+                )
 
             try:
                 started_at, start_time = self._normalize_epoch_millis(event["startedAt"])
                 _ended_at, end_time = self._normalize_epoch_millis(event["endedAt"])
             except (KeyError, TypeError, ValueError, OverflowError, OSError) as e:
-                return self.set_status(phantom.APP_ERROR, f"ProtectWise returned an event with an invalid timestamp: {e!s}")
+                return self.set_status(
+                    phantom.APP_ERROR,
+                    f"ProtectWise returned an event with an invalid timestamp: {e!s}",
+                )
 
             if not query_params["start"] <= started_at < query_params["end"]:
-                return self.set_status(phantom.APP_ERROR, "ProtectWise returned an event timestamp outside the requested query window")
+                return self.set_status(
+                    phantom.APP_ERROR,
+                    "ProtectWise returned an event timestamp outside the requested query window",
+                )
 
             event_times.append((started_at, start_time, end_time))
 
@@ -1000,7 +1166,8 @@ class ProtectWiseConnector(BaseConnector):
             container["source_data_identifier"] = event["id"]
             if self._display_dup_containers is True:
                 container["source_data_identifier"] = "{} container_created:{}".format(
-                    container["source_data_identifier"], self._get_str_from_epoch(round(time.time() * 1000))
+                    container["source_data_identifier"],
+                    self._get_str_from_epoch(round(time.time() * 1000)),
                 )
             container["name"] = sanitize_external_value(event["message"])
             container["start_time"] = start_time
@@ -1065,7 +1232,9 @@ class ProtectWiseConnector(BaseConnector):
                     f" max_containers=({config[PROTECTWISE_JSON_MAX_CONTAINERS]}) per second."
                     " Skipping to the next second to not get stuck."
                 )
-                self._state[PROTECTWISE_JSON_LAST_DATE_TIME] = int(self._state[PROTECTWISE_JSON_LAST_DATE_TIME]) + 1
+                self._state[PROTECTWISE_JSON_LAST_DATE_TIME] = (
+                    int(self._state[PROTECTWISE_JSON_LAST_DATE_TIME]) + 1
+                )
 
         return self.set_status(phantom.APP_SUCCESS)
 
@@ -1109,7 +1278,9 @@ if __name__ == "__main__":
     argparser.add_argument("input_test_json", help="Input Test JSON file")
     argparser.add_argument("-", "--username", help="username", required=False)
     argparser.add_argument("-p", "--password", help="password", required=False)
-    argparser.add_argument("-v", "--verify", action="store_true", help="verify", required=False, default=False)
+    argparser.add_argument(
+        "-v", "--verify", action="store_true", help="verify", required=False, default=False
+    )
 
     args = argparser.parse_args()
     session_id = None
@@ -1141,7 +1312,13 @@ if __name__ == "__main__":
             headers["Referer"] = login_url
 
             print("Logging into Platform to get the session id")
-            r2 = requests.post(login_url, verify=verify, data=data, headers=headers, timeout=PROTECTWISE_DEFAULT_TIMEOUT)
+            r2 = requests.post(
+                login_url,
+                verify=verify,
+                data=data,
+                headers=headers,
+                timeout=PROTECTWISE_DEFAULT_TIMEOUT,
+            )
             session_id = r2.cookies["sessionid"]
         except Exception as e:
             print("Unable to get session id from the platfrom. Error: " + str(e))

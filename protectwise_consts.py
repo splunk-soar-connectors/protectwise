@@ -30,7 +30,9 @@ PROTECTWISE_JSON_HASH = "hash"
 PROTECTWISE_ERR_INVALID_INT = "Please provide a valid {msg} integer value in the {param} parameter"
 PROTECTWISE_ERR_SERVER_CONNECTION = "Error connecting to server"
 PROTECTWISE_ERR_CODE_UNAVAILABLE = "Error code unavailable"
-PROTECTWISE_ERR_MSG_UNAVAILABLE = "Unknown error occurred. Please check the asset configuration and|or action parameters."
+PROTECTWISE_ERR_MSG_UNAVAILABLE = (
+    "Unknown error occurred. Please check the asset configuration and|or action parameters."
+)
 PROTECTWISE_ERR_PARSE_JSON_RESPONSE = "Unable to parse response as JSON: {}"
 PROTECTWISE_ERR_SERVER = "Error from server. Status code: {0}, Details: {1}"
 
@@ -38,7 +40,10 @@ PROTECTWISE_BASE_URL = "https://api.protectwise.com/api/v1"
 PROTECTWISE_ERR_API_UNSUPPORTED_METHOD = "Unsupported requests method: '{method}' specified"
 PROTECTWISE_PROG_FINISHED_DOWNLOADING_STATUS = "Finished downloading {0:.0%}"
 
-PROTECTWISE_CEF_CONTAINS = {"observationId": ["protectwise observation id"], "sensorId": ["protectwise sensor id"]}
+PROTECTWISE_CEF_CONTAINS = {
+    "observationId": ["protectwise observation id"],
+    "sensorId": ["protectwise sensor id"],
+}
 VALID_PROTECTWISE_TYPES = ["event", "observation"]
 PROTECTWISE_N_DAYS_HOURS = 5 * 24
 
