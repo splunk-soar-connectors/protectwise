@@ -4,7 +4,7 @@ Publisher: Splunk <br>
 Connector Version: 2.1.6 <br>
 Product Vendor: ProtectWise <br>
 Product Name: ProtectWise <br>
-Minimum Product Version: 6.2.1
+Minimum Product Version: 7.0.0
 
 This app integrates with the ProtectWise cloud platform to implement ingestion and investigative actions
 
