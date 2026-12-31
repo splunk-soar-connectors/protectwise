@@ -56,7 +56,7 @@ class ProtectWiseConnector(BaseConnector):
     def is_positive_non_zero_int(self, value):
         try:
             value = int(value)
-            return True if value > 0 else False
+            return bool(value > 0)
         except Exception:
             return False
 
