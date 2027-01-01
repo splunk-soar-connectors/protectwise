@@ -1,4 +1,4 @@
-# File: protectwise_connector.py
+# This source file is protectwise_connector.py.
 #
 # Copyright (c) 2016-2026 Splunk Inc.
 #
@@ -587,7 +587,6 @@ class ProtectWiseConnector(BaseConnector):
         endpoint = f"/reputations/files/{quote(str(file_hash), safe='')}"
 
         params = {
-            # 'details': 'threat,ip,domain,device',
             "start": start_time,
             "end": end_time,
         }
