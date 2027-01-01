@@ -798,7 +798,7 @@ class ProtectWiseConnector(BaseConnector):
 
         try:
             return sanitize_external_value(observation["data"]["idsEvent"]["description"])
-        except:
+        except BaseException:
             pass
 
         try:
@@ -807,12 +807,12 @@ class ProtectWiseConnector(BaseConnector):
                     observation["killChainStage"], observation["source"]
                 )
             )
-        except:
+        except BaseException:
             pass
 
         try:
             return sanitize_external_value("Observation from {}".format(observation["source"]))
-        except:
+        except BaseException:
             pass
 
         return default_name
@@ -1008,7 +1008,7 @@ class ProtectWiseConnector(BaseConnector):
 
             try:
                 hashes = observation["data"]["fileReputation"]["hashes"]
-            except:
+            except BaseException:
                 pass
 
             if hashes:
